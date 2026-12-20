@@ -1,9 +1,10 @@
 package com.codingshuttle.projects.lovable_clone.entity;
 
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.persistence.*;
+import lombok.*;
 import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -13,23 +14,34 @@ import java.time.Instant;
  * It groups messages together and helps the AI maintain context (memory)
  * relevant to the specific problem being discussed in that session.
  */
-@Getter
-@Setter
+
+@Entity
+@Table(name = "chat_sessions")
+@Getter @Setter @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ChatSession
 {
+    @EmbeddedId
+    private ChatSessionId id;
 
-    // Note: You likely missed 'Long id;' here based on the ER Diagram.
-    Long id; // PK: Unique identifier for the chat session
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @MapsId("projectId")
+    @JoinColumn(name = "project_id", nullable = false, updatable = false)
+    Project project;
 
-    Project project; // FK: The specific project this conversation is referencing (scopes the AI's context)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @MapsId("userId")
+    @JoinColumn(name = "user_id", nullable = false, updatable = false)
+    User user;
 
-    User user; // FK: The user who created this chat session
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    Instant createdAt;
 
-    String title; // UI: A short summary of the conversation (e.g., "Fixing the Navbar") for the sidebar list
+    @UpdateTimestamp
+    Instant updatedAt;
 
-    Instant createdAt; // Audit: When this conversation started
-    Instant updatedAt; // Audit: When the last message was sent or the title was changed
-
-    Instant deletedAt; // Audit: Soft delete timestamp; allows users to clear history without deleting data
+    Instant deletedAt; // soft delete
 }

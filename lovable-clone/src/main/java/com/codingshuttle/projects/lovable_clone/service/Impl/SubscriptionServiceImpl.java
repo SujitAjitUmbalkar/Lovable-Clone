@@ -37,7 +37,7 @@ public class SubscriptionServiceImpl implements SubscriptionService
     private final PlanRepository planRepository;
     private final ProjectMemberRepository projectMemberRepository;
 
-    private static final long FREE_TIER_PROJECTS_ALLOWED = 1L;
+    private static final Integer FREE_TIER_PROJECTS_ALLOWED = 100;
 
     @Override
     public SubscriptionResponse getCurrentSubscription()

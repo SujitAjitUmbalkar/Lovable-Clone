@@ -16,51 +16,59 @@ import java.io.IOException;
 
 @Component
 @Slf4j
-public class JwtAuthFilter extends OncePerRequestFilter
-{
+public class JwtAuthFilter extends OncePerRequestFilter {
+
     private final AuthUtils authUtils;
     private final HandlerExceptionResolver exceptionResolver;
 
-    // Explicit constructor with @Qualifier to resolve the ambiguity
+    // Explicit constructor so @Qualifier is applied (Lombok does not copy it)
     public JwtAuthFilter(
             AuthUtils authUtils,
-            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver
-    ) {
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
         this.authUtils = authUtils;
         this.exceptionResolver = exceptionResolver;
     }
 
+    // FIX: run this filter again on the async dispatch used by streaming responses
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain) throws ServletException, IOException {
+
         try {
-            log.info("Incoming request {}", request.getRequestURI());
+            log.debug("Incoming request {} ({})",
+                    request.getRequestURI(), request.getDispatcherType());
 
-            final String requestHeaderToken = request.getHeader("Authorization");
+            final String header = request.getHeader("Authorization");
 
-            if (requestHeaderToken == null || !requestHeaderToken.startsWith("Bearer ")) {
+            if (header == null || !header.startsWith("Bearer ")) {
                 filterChain.doFilter(request, response);
                 return;
             }
 
-            String token = requestHeaderToken.replace("Bearer ", "");
+            String token = header.substring(7);
 
             try {
                 JwtUserPrinciple user = authUtils.verifyAccessToken(token);
 
-                if (user != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                    UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                            user, null, user.authorities());
-
-                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                    SecurityContextHolder.getContext().setAuthentication(
+                            new UsernamePasswordAuthenticationToken(
+                                    user, null, user.authorities()));
                 }
             } catch (Exception e) {
-                log.error("Cannot set user authentication: {}", e.getMessage());
-                // Optional: You can choose to clear context or let it pass down unauthenticated
+                log.warn("Cannot set user authentication: {}", e.getMessage());
             }
 
             filterChain.doFilter(request, response);
-        }
-        catch (Exception e) {
+
+        } catch (Exception e) {
             exceptionResolver.resolveException(request, response, null, e);
         }
     }

@@ -4,9 +4,9 @@ spring:
     description: this is application
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/PostgreDB-lovable
-    username: postgres
-    password: Sujit@123
+    url: jdbc:postgresql://localhost:9000/pgvector-test
+    username: user
+    password: password
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -18,6 +18,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
+  ai:
+    openai:
+#        api-key: key added in secret.properties
+      base-url: https://openrouter.ai/api
+      chat:
+        options:
+          model: nvidia/nemotron-3.5-super-vl:free
+          temperature: 0.0
+
   config:
     import: optional:classpath:application-secret.properties
 
@@ -26,3 +35,14 @@ jwt:
 
 client:
   url: http://localhost:8080
+
+logging:
+  level:
+    org.springframework.ai:
+      chat.client: DEBUG
+
+minio:
+  url: http://localhost:9010 # or minio:9000 if inside docker network
+  access-key: minioadmin
+  secret-key: minioadmin123
+  project-bucket: projects
